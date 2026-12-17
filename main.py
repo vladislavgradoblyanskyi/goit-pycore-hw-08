@@ -2,6 +2,7 @@ from collections import UserDict
 from colorama import Fore
 from datetime import datetime, date, timedelta
 import pickle
+from abc import ABC, abstractmethod
 
 
 
@@ -128,6 +129,36 @@ class AddressBook(UserDict):
         #magic func(for controlling its behavior on lower level)
 
 
+class UserView(ABC):
+
+    @abstractmethod
+    def get_input(self, value):
+        pass
+
+    @abstractmethod
+    def show_message(self, message):
+        pass
+
+    @abstractmethod
+    def show_contacts(self, book):
+        pass
+
+class ConsoleView(UserView):
+
+    def get_input(self, value):
+        return input(value)
+
+    def show_message(self, message):
+        print(message)
+
+    def show_contacts(self, book):
+        if not book.data:
+            print("Address book is empty.")
+            return
+
+        for record in book.data.values():
+            print(record)
+
 def adjust_for_weekend(birthday):
     if birthday.weekday() >= 5:
         return find_next_weekday(birthday, 0)
@@ -225,10 +256,12 @@ def load_data(filename="addressbook.pkl"):
         return AddressBook()
 def main():
     book = load_data()
-    print("Welcome to the assistant bot!")
+    view = ConsoleView()
+    view.show_message("Welcome to the assistant bot!")
+    
     while True:
 
-        user_input=input("Enter a command: \n").split()
+        user_input = view.get_input("Enter a command: \n").split()
 
         if not user_input:
             continue
@@ -238,29 +271,29 @@ def main():
 
         if command in ["close","exit"]:
             save_data(book)
-            print("Good bye!")
+            view.show_message("Good bye!")
             break
 
         match command:
 
             case "hello":
-                print("How can I help you?")
+                view.show_message("How can I help you?")
             case "all":
-                print(show_all(book))
+                view.show_contacts(book)
             case "add":
-                print(add_contact(args,book))
+                view.show_message(add_contact(args, book))
             case "change":
-                print(change_contact(args,book))
+                view.show_message(change_contact(args, book))
             case "phone":
-                print(show_phone(args,book))
+                view.show_message(show_phone(args, book))
             case "show-birthday":
-                print(show_birthday(args,book))
+                view.show_message(show_birthday(args, book))
             case "add-birthday":
-                print(add_birthday(args,book))
+                view.show_message(add_birthday(args, book))
             case "birthdays":
-                print(birthdays(book))
+                view.show_message(birthdays(book))
             case _:
-                print("Invalid command.")
+                view.show_message("Invalid command.")
 
 if __name__ == "__main__":
     main()
